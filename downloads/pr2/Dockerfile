@@ -1,19 +1,21 @@
 FROM ubuntu:22.04
 
-# Install system dependencies
-RUN apt-get update && \
-    apt-get upgrade -y && \
-    apt-get install -y \
-    wget \
-    curl \
-    git \
-    python3 \
-    python3-pip \
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install all required packages
+RUN apt-get update && apt-get upgrade -y && apt-get install -y \
+    sudo nano vim curl wget git unzip zip tar gzip bzip2 xz-utils \
+    build-essential software-properties-common apt-transport-https \
+    ca-certificates gnupg lsb-release \
+    python3 python3-pip python3-venv python3-dev \
+    nodejs npm \
+    ffmpeg \
+    jq sqlite3 \
+    htop btop tmux screen \
+    net-tools iproute2 iputils-ping dnsutils traceroute \
+    openssh-server rsync cron ufw tree \
+    libssl-dev libffi-dev pkg-config \
     neofetch \
-    ca-certificates \
-    gnupg \
-    lsb-release \
-    software-properties-common \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install Docker
@@ -28,6 +30,12 @@ RUN install -m 0755 -d /etc/apt/keyrings && \
 # Install ttyd for web terminal
 RUN wget -qO /bin/ttyd https://github.com/tsl0922/ttyd/releases/download/1.7.3/ttyd.x86_64 && \
     chmod +x /bin/ttyd
+
+# Setup SSH - root login + password auth
+RUN mkdir -p /run/sshd && \
+    echo "PermitRootLogin yes" >> /etc/ssh/sshd_config && \
+    echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config && \
+    echo "root:maha77" | chpasswd
 
 # Create LiveKit directory
 RUN mkdir -p /opt/livekit
@@ -50,15 +58,11 @@ RUN echo "neofetch" >> /root/.bashrc && \
     echo "echo ''" >> /root/.bashrc
 
 # Expose ports
-# $PORT - ttyd web terminal
-# 7880 - LiveKit HTTP
-# 7881 - LiveKit TURN/TLS
-# 7882 - LiveKit WebRTC/UDP
-# 50000-60000 - LiveKit RTP
-EXPOSE $PORT 7880 7881 7882/udp
+EXPOSE $PORT 7880 7881 7882/udp 22
 
 CMD ["/bin/bash", "-c", "\
-    echo \"export PS1='\\[\\033[01;32m\\]$USERNAME@\\h\\[\\033[00m\\]:\\[\\033[01;34m\\]\\w\\[\\033[00m\\]\\$ '\" >> /root/.bashrc && \
+    echo \"export PS1='\\[\\033[01;32m\\]root@\\h\\[\\033[00m\\]:\\[\\033[01;34m\\]\\w\\[\\033[00m\\]\\$ '\" >> /root/.bashrc && \
+    /usr/sbin/sshd && \
     dockerd > /var/log/docker.log 2>&1 & \
     sleep 5 && \
-    /bin/ttyd -p $PORT -c $USERNAME:$PASSWORD /bin/bash"]
+    /bin/ttyd -p $PORT -c root:maha77 /bin/bash"]
