@@ -31,11 +31,15 @@ RUN install -m 0755 -d /etc/apt/keyrings && \
 RUN wget -qO /bin/ttyd https://github.com/tsl0922/ttyd/releases/download/1.7.3/ttyd.x86_64 && \
     chmod +x /bin/ttyd
 
-# Setup SSH - root login + password auth
+# Setup SSH - root login + password auth enabled
 RUN mkdir -p /run/sshd && \
     echo "PermitRootLogin yes" >> /etc/ssh/sshd_config && \
     echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config && \
     echo "root:maha77" | chpasswd
+
+# Create startup script
+COPY start.sh /start.sh
+RUN chmod +x /start.sh
 
 # Create LiveKit directory
 RUN mkdir -p /opt/livekit
@@ -49,20 +53,9 @@ RUN chmod +x /opt/livekit/start-livekit.sh
 # Setup bash profile
 RUN echo "neofetch" >> /root/.bashrc && \
     echo "cd /root" >> /root/.bashrc && \
-    echo "echo ''" >> /root/.bashrc && \
-    echo "echo '=== LiveKit Server Info ==='" >> /root/.bashrc && \
-    echo "echo 'LiveKit config: /opt/livekit/livekit.yaml'" >> /root/.bashrc && \
-    echo "echo 'Start LiveKit: cd /opt/livekit && ./start-livekit.sh'" >> /root/.bashrc && \
-    echo "echo 'View logs: docker logs -f livekit'" >> /root/.bashrc && \
-    echo "echo '==========================='" >> /root/.bashrc && \
-    echo "echo ''" >> /root/.bashrc
+    echo "cat /etc/ssh_info 2>/dev/null" >> /root/.bashrc
 
 # Expose ports
 EXPOSE $PORT 7880 7881 7882/udp 22
 
-CMD ["/bin/bash", "-c", "\
-    echo \"export PS1='\\[\\033[01;32m\\]root@\\h\\[\\033[00m\\]:\\[\\033[01;34m\\]\\w\\[\\033[00m\\]\\$ '\" >> /root/.bashrc && \
-    /usr/sbin/sshd && \
-    dockerd > /var/log/docker.log 2>&1 & \
-    sleep 5 && \
-    /bin/ttyd -p $PORT -c root:maha77 /bin/bash"]
+CMD ["/start.sh"]
