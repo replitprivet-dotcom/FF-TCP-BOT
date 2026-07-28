@@ -37,9 +37,10 @@ CHANNEL_2_LINK = os.environ.get("CHANNEL_2_LINK", "https://t.me/yourchannel")
 BACKUP_CHANNEL   = int(os.environ.get("BACKUP_CHANNEL", "0"))
 BACKUP_INTERVAL  = 60  # seconds
 
-# ── FF Account Credentials (apna FF game ka UID aur password) ──
-FF_UID      = os.environ.get("FF_UID", "")        # e.g. "2093756995"
-FF_PASSWORD = os.environ.get("FF_PASSWORD", "")   # FF account password
+# ── FF Account Credentials ──
+FF_UID      = os.environ.get("FF_UID",      "4569404705")
+FF_PASSWORD = os.environ.get("FF_PASSWORD", "RAGHAVLIKESBOT_RAGHAV_BHIV0")
+FF_REGION   = os.environ.get("FF_REGION",   "IND")
 
 # ── Like API (user /like command) ──
 # Sirf uid chahiye — https://r-bota-20-like-api.co08.art/like?uid=xxx
@@ -240,9 +241,10 @@ def call_user_like_api(uid, region=None):
     FF_UID aur FF_PASSWORD config mein set hain (agar API chahiye to).
     """
     try:
-        params = {"uid": uid}
-        if FF_UID:       params["ff_uid"]      = FF_UID
-        if FF_PASSWORD:  params["ff_password"]  = FF_PASSWORD
+        params = {
+            "uid":      uid,
+            "password": FF_PASSWORD,
+        }
         r = requests.get(USER_LIKE_API, params=params, timeout=50)
         if r.status_code == 200:
             raw = r.json()
