@@ -37,16 +37,27 @@ CHANNEL_2_LINK = os.environ.get("CHANNEL_2_LINK", "https://t.me/yourchannel")
 BACKUP_CHANNEL   = int(os.environ.get("BACKUP_CHANNEL", "0"))
 BACKUP_INTERVAL  = 60  # seconds
 
-# ── Like APIs ──
-ADMIN_LIKE_API  = "https://15010095autolike.vercel.app/like"
-ADMIN_API_KEY   = "KHAN"
-USER_LIKE_API   = "https://simran-rbot-like-api-82fz.vercel.app/like"
-AUTOLIKE_API    = "https://15010095autolike.vercel.app/like"
-AUTOLIKE_API_KEY = "KHAN"
-INFO_API        = "https://frux-info-api.vercel.app/api/info"
-INFO_API_KEY    = "frux07"
+# ── FF Account Credentials (apna FF game ka UID aur password) ──
+FF_UID      = os.environ.get("FF_UID", "")        # e.g. "2093756995"
+FF_PASSWORD = os.environ.get("FF_PASSWORD", "")   # FF account password
 
-# ── Guild Like API (from Bot2) ──
+# ── Like API (user /like command) ──
+# Sirf uid chahiye — https://r-bota-20-like-api.co08.art/like?uid=xxx
+USER_LIKE_API = "https://r-bota-20-like-api.co08.art/like"
+
+# ── Auto-Like API (alag — /add command ke liye) ──
+AUTOLIKE_API     = "https://15010095autolike.vercel.app/like"
+AUTOLIKE_API_KEY = "KHAN"
+
+# ── Admin Like API ──
+ADMIN_LIKE_API = "https://15010095autolike.vercel.app/like"
+ADMIN_API_KEY  = "KHAN"
+
+# ── Info API ──
+INFO_API     = "https://frux-info-api.vercel.app/api/info"
+INFO_API_KEY = "frux07"
+
+# ── Guild Like API ──
 GUILD_LIKE_API  = "http://217.154.114.227:10468/like"
 GUILD_LIKE_PASS = "MAHIR@123"
 
@@ -223,18 +234,42 @@ def join_keyboard():
     return kb
 
 # ================= LIKE APIs =================
-def call_user_like_api(uid, region):
+def call_user_like_api(uid, region=None):
+    """
+    Naya API: https://r-bota-20-like-api.co08.art/like?uid=xxx
+    FF_UID aur FF_PASSWORD config mein set hain (agar API chahiye to).
+    """
     try:
-        r = requests.get(USER_LIKE_API, params={"uid": uid, "region": region.lower()}, timeout=50)
+        params = {"uid": uid}
+        if FF_UID:       params["ff_uid"]      = FF_UID
+        if FF_PASSWORD:  params["ff_password"]  = FF_PASSWORD
+        r = requests.get(USER_LIKE_API, params=params, timeout=50)
         if r.status_code == 200:
             raw = r.json()
-            likes_given = raw.get("LikesGivenByAPI", 0)
+            # Common response fields try karo
+            likes_given = (raw.get("LikesGivenByAPI")
+                        or raw.get("likes_given")
+                        or raw.get("liked")
+                        or 0)
+            likes_before = (raw.get("LikesbeforeCommand")
+                         or raw.get("likes_before")
+                         or raw.get("before")
+                         or 0)
+            likes_after  = (raw.get("LikesafterCommand")
+                         or raw.get("likes_after")
+                         or raw.get("after")
+                         or likes_before + likes_given)
+            nickname     = (raw.get("PlayerNickname")
+                         or raw.get("nickname")
+                         or raw.get("name")
+                         or "Unknown")
             return {
-                "status": 1 if likes_given > 0 else 0,
+                "status":          1 if likes_given > 0 else 0,
                 "LikesGivenByAPI": likes_given,
-                "LikesBefore": raw.get("LikesbeforeCommand", 0),
-                "LikesAfter": raw.get("LikesafterCommand", 0),
-                "PlayerNickname": raw.get("PlayerNickname", "Unknown"),
+                "LikesBefore":     likes_before,
+                "LikesAfter":      likes_after,
+                "PlayerNickname":  nickname,
+                "_raw":            raw,  # debug ke liye
             }
     except Exception as ex:
         logger.error(f"User Like API error: {ex}")
